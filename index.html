@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Myanmar Checkers - ကျားကစားနည်း</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Noto Sans Myanmar -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Noto+Sans+Myanmar:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+            background: radial-gradient(circle at center, #1e120a 0%, #0d0602 100%);
+            color: #f5e6d3;
+            overflow-x: hidden;
+        }
+
+        /* Traditional Burmese Floral Scrollwork Pattern (Kanote Pattern Accent) */
+        .kanote-bg {
+            background-image: radial-gradient(rgba(212, 175, 55, 0.15) 1px, transparent 0),
+                              radial-gradient(rgba(212, 175, 55, 0.1) 2px, transparent 0);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(30, 20, 15, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .gold-border {
+            border: 2px solid #d4af37;
+        }
+
+        .gold-text {
+            color: #d4af37;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Piece Styles - Lacquerware Counters */
+        .piece {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform-style: preserve-3d;
+            perspective: 500px;
+        }
+
+        .piece:active {
+            transform: scale(0.9) translateY(-4px);
+        }
+
+        .piece-gold {
+            background: radial-gradient(circle at 35% 35%, #fffdf0 0%, #f3e5ab 30%, #d4af37 70%, #8a6f27 100%);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.6), inset 0 -2px 5px rgba(0,0,0,0.5), inset 0 2px 5px rgba(255,255,255,0.8);
+        }
+
+        .piece-red {
+            background: radial-gradient(circle at 35% 35%, #ff5c5c 0%, #b80d0d 40%, #5e0202 85%, #300000 100%);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.6), inset 0 -2px 5px rgba(0,0,0,0.6), inset 0 2px 5px rgba(255,100,100,0.6);
+        }
+
+        /* King's stylized glow */
+        .piece-king {
+            animation: kingGlow 2s infinite alternate;
+        }
+
+        @keyframes kingGlow {
+            0% { box-shadow: 0 6px 12px rgba(0,0,0,0.6), 0 0 4px #d4af37; }
+            100% { box-shadow: 0 6px 15px rgba(0,0,0,0.6), 0 0 15px #d4af37; }
+        }
+
+        /* Dynamic Move Highlighting */
+        .highlight-move {
+            background-color: rgba(52, 211, 153, 0.45) !important;
+            box-shadow: inset 0 0 12px #10b981;
+            cursor: pointer;
+            animation: pulseGreen 1.5s infinite alternate;
+        }
+
+        .highlight-capture {
+            background-color: rgba(239, 68, 68, 0.45) !important;
+            box-shadow: inset 0 0 12px #ef4444;
+            cursor: pointer;
+            animation: pulseRed 1.5s infinite alternate;
+        }
+
+        .highlight-selected {
+            box-shadow: inset 0 0 15px #d4af37, 0 0 12px #d4af37 !important;
+        }
+
+        @keyframes pulseGreen {
+            0% { background-color: rgba(52, 211, 153, 0.3); }
+            100% { background-color: rgba(52, 211, 153, 0.6); }
+        }
+
+        @keyframes pulseRed {
+            0% { background-color: rgba(239, 68, 68, 0.3); }
+            100% { background-color: rgba(239, 68, 68, 0.6); }
+        }
+
+        /* Board grid lines for aesthetic wood panels */
+        .board-square {
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .square-dark {
+            background: radial-gradient(circle, #3d2314 0%, #29150b 100%);
+            border: 1px solid rgba(0, 0, 0, 0.15);
+        }
+
+        .square-light {
+            background: radial-gradient(circle, #f9f1e6 0%, #e6d7c3 100%);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        /* Confetti Canvas for Win celebration */
+        #confetti {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Custom Scrollbar for move history */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 20, 15, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d4af37;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="kanote-bg min-h-screen flex flex-col justify-between">
+
+    <header class="w-full py-4 px-6 glass-panel border-b border-yellow-600/30">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <!-- App Branding -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full gold-border flex items-center justify-center bg-amber-950/80 shadow-lg">
+                    <i class="fa-solid fa-crown text-xl text-yellow-500 animate-bounce"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-wider gold-text flex items-center gap-2">
+                        <span>မြန်မာ့ကျားကစားနည်း</span>
+                        <span class="text-sm font-normal text-gray-400 bg-amber-950 px-2 py-0.5 rounded border border-yellow-600/30">BURMESE CHECKERS</span>
+                    </h1>
+                    <p class="text-xs text-amber-200/70">A traditional royal standard abstract game of strategy & foresight</p>
+                </div>
+            </div>
+
+            <!-- Language and Volume Toggles -->
+            <div class="flex items-center gap-3">
+                <button id="lang-btn" class="px-3 py-1.5 rounded bg-amber-900/60 hover:bg-amber-800 border border-yellow-600/30 text-xs font-semibold text-amber-100 flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-globe"></i>
+                    <span id="lang-label">ENGLISH</span>
+                </button>
+                <button id="audio-btn" class="w-9 h-9 rounded-full bg-amber-900/60 hover:bg-amber-800 border border-yellow-600/30 flex items-center justify-center transition-all text-amber-100">
+                    <i id="audio-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <button id="rules-btn" class="px-3 py-1.5 rounded bg-yellow-600/80 hover:bg-yellow-500 text-amber-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span data-translate="rulesBtn">RULES</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left Side: Match Control & Players Status -->
+        <div class="lg:col-span-3 flex flex-col gap-4 w-full">
+            <!-- Mode & Configuration Panel -->
+            <div class="glass-panel rounded-xl p-4 flex flex-col gap-4">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-yellow-500 border-b border-yellow-600/20 pb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span data-translate="gameSettings">GAME SETTINGS</span>
+                </h2>
+                
+                <!-- Match Mode Selector -->
+                <div>
+                    <label class="block text-xs font-medium text-amber-200/80 mb-1.5" data-translate="opponent">Select Opponent</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="mode-vs-ai" class="py-2 px-3 rounded text-xs font-bold border transition-all flex flex-col items-center justify-center gap-1 bg-yellow-600 text-amber-950 border-yellow-500">
+                            <i class="fa-solid fa-robot text-base"></i>
+                            <span data-translate="versusAI">VS COMPUTER</span>
+                        </button>
+                        <button id="mode-local" class="py-2 px-3 rounded text-xs font-bold border border-yellow-600/30 text-amber-100 bg-amber-950/40 hover:bg-amber-950/80 transition-all flex flex-col items-center justify-center gap-1">
+                            <i class="fa-solid fa-users text-base"></i>
+                            <span data-translate="localPlay">PASS & PLAY</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI Difficulty Selector -->
+                <div id="ai-difficulty-container">
+                    <label class="block text-xs font-medium text-amber-200/80 mb-1.5" data-translate="difficulty">AI Level</label>
+                    <div class="grid grid-cols-3 gap-1 bg-amber-950/60 p-1 rounded border border-yellow-600/20">
+                        <button data-level="1" class="difficulty-btn py-1 px-2 rounded text-[10px] font-bold transition-all text-center uppercase bg-amber-900/40 text-amber-300 hover:bg-amber-900/70">
+                            <span data-translate="diffEasy">Easy</span>
+                        </button>
+                        <button data-level="2" class="difficulty-btn py-1 px-2 rounded text-[10px] font-bold transition-all text-center uppercase bg-yellow-600 text-amber-950">
+                            <span data-translate="diffMedium">Medium</span>
+                        </button>
+                        <button data-level="3" class="difficulty-btn py-1 px-2 rounded text-[10px] font-bold transition-all text-center uppercase bg-amber-900/40 text-amber-300 hover:bg-amber-900/70">
+                            <span data-translate="diffHard">Hard</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Traditional Rule Toggle -->
+                <div>
+                    <label class="block text-xs font-medium text-amber-200/80 mb-1.5 flex justify-between items-center">
+                        <span data-translate="rulesType">Rule Base</span>
+                        <i class="fa-solid fa-circle-info text-yellow-500 cursor-pointer" onclick="toggleRulesModal()"></i>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="rule-must-capture" class="py-1.5 px-2 rounded text-[10px] font-bold border transition-all bg-yellow-600 text-amber-950 border-yellow-500 uppercase flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-gavel"></i>
+                            <span data-translate="ruleMust">Must Capture</span>
+                        </button>
+                        <button id="rule-free-capture" class="py-1.5 px-2 rounded text-[10px] font-bold border border-yellow-600/30 text-amber-100 bg-amber-950/40 hover:bg-amber-950/80 transition-all uppercase flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-feather"></i>
+                            <span data-translate="ruleFree">Free Capture</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Score & Turn Indicator -->
+            <div class="glass-panel rounded-xl p-4 flex flex-col gap-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-yellow-500 border-b border-yellow-600/20 pb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span data-translate="matchStatus">MATCH STATUS</span>
+                </h2>
+
+                <div class="flex items-center justify-between gap-2">
+                    <!-- Player A (White/Gold) -->
+                    <div id="player-white-box" class="flex-1 p-3 rounded-lg bg-amber-950/40 border-2 border-yellow-600 flex flex-col items-center gap-1 relative overflow-hidden transition-all">
+                        <div class="w-6 h-6 rounded-full piece-gold border border-yellow-400 mb-1"></div>
+                        <span class="text-xs font-bold" data-translate="playerWhite">GOLD (PLAYER A)</span>
+                        <span id="gold-pieces-count" class="text-lg font-black text-yellow-400">12</span>
+                        <div class="text-[9px] text-amber-200/50 uppercase"><span data-translate="kings">Kings</span>: <span id="gold-kings-count">0</span></div>
+                    </div>
+
+                    <div class="text-xs font-black text-yellow-500 animate-pulse">VS</div>
+
+                    <!-- Player B (Red) -->
+                    <div id="player-red-box" class="flex-1 p-3 rounded-lg bg-amber-950/20 border border-yellow-600/20 flex flex-col items-center gap-1 relative overflow-hidden transition-all">
+                        <div class="w-6 h-6 rounded-full piece-red border border-red-500 mb-1"></div>
+                        <span class="text-xs font-bold" data-translate="playerRed">RED (PLAYER B)</span>
+                        <span id="red-pieces-count" class="text-lg font-black text-red-500">12</span>
+                        <div class="text-[9px] text-amber-200/50 uppercase"><span data-translate="kings">Kings</span>: <span id="red-kings-count">0</span></div>
+                    </div>
+                </div>
+
+                <!-- Current Turn Banner -->
+                <div id="turn-banner" class="w-full py-2 px-3 rounded bg-amber-950 border border-yellow-600/40 text-center font-bold text-sm tracking-wider text-yellow-400 flex items-center justify-center gap-2">
+                    <span class="w-3 h-3 rounded-full piece-gold animate-ping"></span>
+                    <span id="turn-banner-text" data-translate="turnWhite">GOLD PLAYER'S TURN</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Interactive Game Board -->
+        <div class="lg:col-span-6 flex flex-col items-center gap-4 w-full">
+            <!-- Custom Canvas / SVG Checkers Board container -->
+            <div class="relative w-full aspect-square max-w-[500px] bg-amber-950/90 rounded-2xl p-3 shadow-2xl gold-border overflow-hidden">
+                <canvas id="confetti"></canvas>
+                <!-- 8x8 Board Grid -->
+                <div id="board-grid" class="grid grid-cols-8 grid-rows-8 w-full h-full rounded-lg overflow-hidden relative">
+                    <!-- Javascript will dynamically inject the squares and pieces here -->
+                </div>
+            </div>
+
+            <!-- In-Game Controls & Quick Actions -->
+            <div class="flex items-center gap-3 w-full max-w-[500px] justify-between">
+                <button id="undo-btn" class="flex-1 py-2 rounded-lg bg-amber-900/40 hover:bg-amber-900/80 border border-yellow-600/30 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span data-translate="undo">UNDO MOVE</span>
+                </button>
+                <button id="reset-btn" class="flex-1 py-2 rounded-lg bg-red-950/40 hover:bg-red-950/80 border border-red-600/30 text-xs font-bold text-red-300 flex items-center justify-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-arrow-rotate-right"></i>
+                    <span data-translate="reset">RESTART MATCH</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Side: Move Log & Customization -->
+        <div class="lg:col-span-3 flex flex-col gap-4 w-full">
+            <!-- Live Board Theme Selector -->
+            <div class="glass-panel rounded-xl p-4 flex flex-col gap-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-yellow-500 border-b border-yellow-600/20 pb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-palette"></i>
+                    <span data-translate="boardSkin">BOARD COATING</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button class="theme-btn py-1.5 px-2 rounded text-xs border text-center transition-all bg-yellow-600 text-amber-950 border-yellow-500 font-semibold" data-theme="teak">
+                        <span data-translate="themeTeak">Royal Teak</span>
+                    </button>
+                    <button class="theme-btn py-1.5 px-2 rounded text-xs border border-yellow-600/20 text-amber-100 hover:bg-amber-900/30 transition-all font-semibold" data-theme="lacquer">
+                        <span data-translate="themeLacquer">Dark Lacquer</span>
+                    </button>
+                    <button class="theme-btn py-1.5 px-2 rounded text-xs border border-yellow-600/20 text-amber-100 hover:bg-amber-900/30 transition-all font-semibold" data-theme="emerald">
+                        <span data-translate="themeEmerald">Royal Emerald</span>
+                    </button>
+                    <button class="theme-btn py-1.5 px-2 rounded text-xs border border-yellow-600/20 text-amber-100 hover:bg-amber-900/30 transition-all font-semibold" data-theme="modern">
+                        <span data-translate="themeModern">Golden Metal</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Move Chronicle / History -->
+            <div class="glass-panel rounded-xl p-4 flex flex-col gap-3 flex-grow min-h-[220px]">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-yellow-500 border-b border-yellow-600/20 pb-2 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span data-translate="chronicle">CHRONICLE</span>
+                    </div>
+                    <span id="chronicle-turns" class="text-xs bg-amber-950 border border-yellow-600/30 px-2 py-0.5 rounded text-yellow-400">0 Moves</span>
+                </h2>
+                <!-- Scrollable Container -->
+                <div id="chronicle-log" class="flex-grow overflow-y-auto max-h-[180px] pr-2 flex flex-col gap-1.5 text-xs text-amber-200/80">
+                    <div class="text-center italic text-amber-200/40 my-auto py-4" id="log-empty-msg" data-translate="noMovesYet">Match begun. Make your opening move!</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rules Modal -->
+    <div id="rules-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden transition-all duration-300">
+        <div class="glass-panel max-w-lg w-full rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-amber-950 border-b border-yellow-600/30 flex items-center justify-between">
+                <h3 class="text-lg font-bold gold-text flex items-center gap-2">
+                    <i class="fa-solid fa-book"></i>
+                    <span data-translate="modalRulesTitle">Rules of Burmese Checkers (ကျားကစားနည်း)</span>
+                </h3>
+                <button onclick="toggleRulesModal()" class="text-amber-200/60 hover:text-white transition-colors text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto flex flex-col gap-4 text-sm text-amber-100/90 leading-relaxed">
+                <section>
+                    <h4 class="font-bold text-yellow-400 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-chess-board text-xs"></i>
+                        <span data-translate="ruleTitle1">1. Board & Pieces (ဘုတ်ပြားနှင့် ကျားကောင်များ)</span>
+                    </h4>
+                    <p data-translate="ruleDesc1">The match is played on an 8x8 checkerboard. Play is restricted to the dark squares only. Each player commands 12 pieces starting on their respective three back-ranks.</p>
+                </section>
+                <section>
+                    <h4 class="font-bold text-yellow-400 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-person-walking text-xs"></i>
+                        <span data-translate="ruleTitle2">2. Movements (ရွှေ့ကွက်များ)</span>
+                    </h4>
+                    <p data-translate="ruleDesc2">Ordinary pieces (ကျား) move one step diagonally forward only. Upon reaching the opponent's farthest rank, they are promoted to Kings (ကင်း).</p>
+                </section>
+                <section>
+                    <h4 class="font-bold text-yellow-400 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-crown text-xs"></i>
+                        <span data-translate="ruleTitle3">3. Flying Kings (ကင်းများ၏ စွမ်းရည်)</span>
+                    </h4>
+                    <p data-translate="ruleDesc3">A promoted King (ကင်း) is a "flying king". It can slide over any number of vacant squares diagonally (forwards and backwards) to move or capture.</p>
+                </section>
+                <section>
+                    <h4 class="font-bold text-yellow-400 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-gavel text-xs"></i>
+                        <span data-translate="ruleTitle4">4. Capture Regulations (စားနည်းစည်းမျဉ်းများ)</span>
+                    </h4>
+                    <p data-translate="ruleDesc4">Capturing is done by jumping diagonally over an opponent's piece. If "Must Capture" (အများစား) is selected, you must perform a capture if available, and you must choose the route that captures the MAXIMUM possible number of enemy pieces.</p>
+                </section>
+            </div>
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-amber-950/60 border-t border-yellow-600/20 flex justify-end">
+                <button onclick="toggleRulesModal()" class="px-6 py-2 rounded bg-yellow-600 hover:bg-yellow-500 text-amber-950 font-bold transition-all text-sm" data-translate="close">
+                    UNDERSTOOD
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Win / Lose Notification Modal -->
+    <div id="game-over-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden transition-all">
+        <div class="glass-panel max-w-sm w-full rounded-2xl overflow-hidden p-6 text-center border-2 border-yellow-500 flex flex-col gap-4">
+            <div class="w-16 h-16 mx-auto rounded-full gold-border flex items-center justify-center bg-amber-950">
+                <i id="game-over-icon" class="fa-solid fa-trophy text-2xl text-yellow-500"></i>
+            </div>
+            <div>
+                <h3 id="game-over-title" class="text-xl font-black gold-text tracking-wider uppercase mb-1">VICTORY!</h3>
+                <p id="game-over-desc" class="text-xs text-amber-200/80">White player has won the match by capturing all red pieces.</p>
+            </div>
+            <div class="flex flex-col gap-2 mt-2">
+                <button id="modal-restart-btn" class="w-full py-2.5 rounded bg-yellow-600 hover:bg-yellow-500 text-amber-950 font-black text-sm tracking-widest transition-all uppercase">
+                    PLAY AGAIN
+                </button>
+                <button onclick="closeGameOverModal()" class="w-full py-2 rounded bg-amber-950 hover:bg-amber-900 text-amber-100 text-xs font-semibold transition-all uppercase">
+                    VIEW BOARD
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Banner -->
+    <footer class="w-full py-3 px-6 text-center text-xs text-amber-200/40 border-t border-yellow-600/10 bg-black/30">
+        <p>© 2026 Myanmar Royal Board Games Association. Synthesized with Authentic Pattala Mallets.</p>
+    </footer>
+
+    <script>
+        // Completely self-contained music synthesizer using Web Audio API (traditional wood blocks/gongs).
+        const AudioEngine = {
+            ctx: null,
+            enabled: true,
+
+            init() {
+                try {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn("Audio Context not supported in this browser.", e);
+                }
+            },
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                return this.enabled;
+            },
+
+            // Traditional Burmese Pattala (Xylophone) tone
+            playPattala(note, duration = 0.3) {
+                if (!this.enabled || !this.ctx) return;
+                
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                // Wooden resonator characteristics (triangular waveform + subtle high frequency transient)
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(note, now);
+                
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+                
+                // Mallet impact crack sound
+                const clickOsc = this.ctx.createOscillator();
+                const clickGain = this.ctx.createGain();
+                clickOsc.type = 'sine';
+                clickOsc.frequency.setValueAtTime(note * 3, now);
+                clickGain.gain.setValueAtTime(0.15, now);
+                clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                
+                osc.connect(gain);
+                clickOsc.connect(clickGain);
+                
+                gain.connect(this.ctx.destination);
+                clickGain.connect(this.ctx.destination);
+                
+                osc.start(now);
+                clickOsc.start(now);
+                
+                osc.stop(now + duration);
+                clickOsc.stop(now + 0.04);
+            },
+
+            // Deep temple gong sound for promotions and captures
+            playGong(fundamental, duration = 1.5) {
+                if (!this.enabled || !this.ctx) return;
+                
+                const now = this.ctx.currentTime;
+                // Create multiple harmonics for deep gong timbre
+                const partials = [1, 1.414, 1.73, 2.3, 3.1];
+                
+                partials.forEach((ratio, index) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(fundamental * ratio, now);
+                    
+                    const volume = 0.25 / (index + 1);
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration * (1 - index * 0.1));
+                    
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc.start(now);
+                    osc.stop(now + duration);
+                });
+            },
+
+            playClick() { this.playPattala(660, 0.05); },
+            playMove() { this.playPattala(330, 0.15); },
+            playCapture() { this.playGong(180, 0.8); },
+            playKing() {
+                // Majestic ascending arpeggio for King promotion
+                const notes = [261.63, 329.63, 392.00, 523.25]; // C major
+                notes.forEach((note, i) => {
+                    setTimeout(() => {
+                        this.playPattala(note, 0.4);
+                    }, i * 120);
+                });
+                setTimeout(() => { this.playGong(261.63, 1.5); }, 400);
+            },
+            playWin() {
+                // High spirits fanfare
+                const notes = [392.00, 523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((note, i) => {
+                    setTimeout(() => { this.playPattala(note, 0.5); }, i * 150);
+                });
+                setTimeout(() => { this.playGong(196, 2.5); }, 600);
+            },
+            playError() {
+                this.playPattala(150, 0.25);
+            }
+        };
+
+        const Translations = {
+            en: {
+                rulesBtn: "RULES",
+                gameSettings: "GAME SETTINGS",
+                opponent: "Select Opponent",
+                versusAI: "VS COMPUTER",
+                localPlay: "PASS & PLAY",
+                difficulty: "AI Level",
+                diffEasy: "Easy",
+                diffMedium: "Medium",
+                diffHard: "Hard",
+                rulesType: "Rule Base",
+                ruleMust: "Must Capture",
+                ruleFree: "Free Capture",
+                matchStatus: "MATCH STATUS",
+                playerWhite: "GOLD (PLAYER A)",
+                playerRed: "RED (PLAYER B)",
+                kings: "Kings",
+                turnWhite: "GOLD PLAYER'S TURN",
+                turnRed: "RED PLAYER'S TURN",
+                undo: "UNDO MOVE",
+                reset: "RESTART MATCH",
+                boardSkin: "BOARD COATING",
+                themeTeak: "Royal Teak",
+                themeLacquer: "Dark Lacquer",
+                themeEmerald: "Royal Emerald",
+                themeModern: "Golden Metal",
+                chronicle: "CHRONICLE",
+                noMovesYet: "Match begun. Make your opening move!",
+                modalRulesTitle: "Rules of Burmese Checkers (ကျားကစားနည်း)",
+                ruleTitle1: "1. Board & Pieces (ဘုတ်ပြားနှင့် ကျားကောင်များ)",
+                ruleDesc1: "The match is played on an 8x8 checkerboard. Play is restricted to the dark squares only. Each player commands 12 pieces starting on their respective three back-ranks.",
+                ruleTitle2: "2. Movements (ရွှေ့ကွက်များ)",
+                ruleDesc2: "Ordinary pieces (ကျား) move one step diagonally forward only. Upon reaching the opponent's farthest rank, they are promoted to Kings (ကင်း).",
+                ruleTitle3: "3. Flying Kings (ကင်းများ၏ စွမ်းရည်)",
+                ruleDesc3: "A promoted King (ကင်း) is a \"flying king\". It can slide over any number of vacant squares diagonally (forwards and backwards) to move or capture.",
+                ruleTitle4: "4. Capture Regulations (စားနည်းစည်းမျဉ်းများ)",
+                ruleDesc4: "Capturing is done by jumping diagonally over an opponent's piece. If \"Must Capture\" (အများစား) is selected, you must perform a capture if available, and you must choose the route that captures the MAXIMUM possible number of enemy pieces.",
+                close: "UNDERSTOOD",
+                playerTurnAI: "AI IS THINKING...",
+                victoryTitle: "VICTORY!",
+                defeatTitle: "DEFEAT!",
+                victoryDesc: "Gold player has won! Brilliant strategy.",
+                defeatDesc: "Red player has captured all gold forces or left you with no legal moves.",
+                localWinGold: "Gold Player wins by domination!",
+                localWinRed: "Red Player wins by domination!",
+                aiLevelApprentice: "Apprentice",
+                aiLevelChallenger: "Challenger",
+                aiLevelGrandmaster: "Grandmaster",
+                promotedToKing: "promoted to King",
+                captured: "captured",
+                moved: "moved",
+                from: "from",
+                to: "to",
+                and: "and"
+            },
+            my: {
+                rulesBtn: "စည်းမျဉ်းများ",
+                gameSettings: "ဆက်တင်များ",
+                opponent: "ပြိုင်ဘက်ရွေးချယ်ရန်",
+                versusAI: "ကွန်ပျူတာနှင့်ကစားရန်",
+                localPlay: "သူငယ်ချင်းနှင့်ကစားရန်",
+                difficulty: "အဆင့်",
+                diffEasy: "အလုပ်သင်",
+                diffMedium: "လက်ရည်စမ်း",
+                diffHard: "ဆရာကြီး",
+                rulesType: "စားနည်းသတ်မှတ်ချက်",
+                ruleMust: "အများစားရမည်",
+                ruleFree: "လွတ်လပ်စွာစား",
+                matchStatus: "ပွဲအခြေအနေ",
+                playerWhite: "ရွှေရောင် (ကျားအဖြူ)",
+                playerRed: "ကြက်သွေး (ကျားနီ)",
+                kings: "ကင်းများ",
+                turnWhite: "ရွှေရောင် (ကျားအဖြူ) အလှည့်",
+                turnRed: "ကြက်သွေး (ကျားနီ) အလှည့်",
+                undo: "ပြန်ရွှေ့ရန်",
+                reset: "ဂိမ်းအသစ်စရန်",
+                boardSkin: "ဘုတ်ပြားအရောင်စပ်",
+                themeTeak: "နန်းသုံးကျွန်းသား",
+                themeLacquer: "ယွန်းထည်အမည်း",
+                themeEmerald: "နန်းသုံးမြကျောက်",
+                themeModern: "ရွှေသားရောင်စပ်",
+                chronicle: "ရွှေ့ကွက်မှတ်တမ်း",
+                noMovesYet: "ပွဲစပါပြီ။ စတင်ရွှေ့ကစားလိုက်ပါ။",
+                modalRulesTitle: "မြန်မာ့ကျားကွက်ကစားနည်း စည်းမျဉ်းများ",
+                ruleTitle1: "၁။ ဘုတ်ပြားနှင့် ကျားကောင်များ",
+                ruleDesc1: "ဂိမ်းကို ၈ပတ်လည် ဘုတ်ပြားပေါ်ရှိ အနက်ကွက်များပေါ်တွင်သာ ကစားရမည်။ ကစားသမားတစ်ဦးစီတွင် ကျားကောင် ၁၂ ကောင်စီဖြင့် စတင်ရပါမည်။",
+                ruleTitle2: "၂။ လမ်းကြောင်းရွှေ့ပုံများ",
+                ruleDesc2: "သာမန်ကျားကောင်များသည် ထောင့်ဖြတ်အတိုင်း ရှေ့သို့သာတစ်ကွက်ချင်း တက်နိုင်ပြီး၊ ပြိုင်ဘက်ဘက်အခြမ်းဆုံးရောက်လျှင် 'ကင်း' (King) အဖြစ် ပြောင်းလဲသွားမည်။",
+                ruleTitle3: "၃။ ကင်းများ၏ စွမ်းရည်",
+                ruleDesc3: "'ကင်း' များသည် ထောင့်ဖြတ်လမ်းကြောင်းအတိုင်း ရှေ့၊ နောက် လွတ်လပ်စွာ အကွက်အကန့်အသတ်မရှိ ပြေးနိုင်၊ စားနိုင်သည်။",
+                ruleTitle4: "၄။ စားနည်းစနစ်များ",
+                ruleDesc4: "ပြိုင်ဘက်ကျားကောင်ကို ကျော်၍ခုန်ခြင်းဖြင့် စားနိုင်သည်။ 'အများစားရမည်' စနစ်ရွေးချယ်ထားပါက စားခွင့်ရှိသည့်အကွက်များအနက် အများဆုံးစားနိုင်မည့်လမ်းကြောင်းကိုသာ မဖြစ်မနေရွေးချယ်စားရမည်။",
+                close: "နားလည်ပါပြီ",
+                playerTurnAI: "ကွန်ပျူတာ စဉ်းစားနေသည်...",
+                victoryTitle: "အောင်ပွဲ!",
+                defeatTitle: "ရှုံးနိမ့်မှု!",
+                victoryDesc: "ရွှေရောင် (ကျားအဖြူ) ကစားသမား အနိုင်ရရှိပါပြီ။",
+                defeatDesc: "ကြက်သွေး (ကျားနီ) ကစားသမား အနိုင်ရရှိပါပြီ။",
+                localWinGold: "ရွှေရောင် (ကျားအဖြူ) အောင်ပွဲခံပါပြီ။",
+                localWinRed: "ကြက်သွေး (ကျားနီ) အောင်ပွဲခံပါပြီ။",
+                aiLevelApprentice: "အလုပ်သင်",
+                aiLevelChallenger: "လက်ရည်စမ်း",
+                aiLevelGrandmaster: "ဆရာကြီး",
+                promotedToKing: "ကင်းအဖြစ် တိုးမြှင့်ခံရသည်",
+                captured: "ကို စားလိုက်သည်",
+                moved: "ရွှေ့လိုက်သည်",
+                from: "မှ",
+                to: "သို့",
+                and: "နှင့်"
+            }
+        };
+
+        let currentLang = 'my'; // Default to Burmese for rich locale styling
+
+        function updateUILanguage() {
+            const dictionary = Translations[currentLang];
+            document.querySelectorAll('[data-translate]').forEach(element => {
+                const key = element.getAttribute('data-translate');
+                if (dictionary[key]) {
+                    element.innerHTML = dictionary[key];
+                }
+            });
+
+            // Update Dynamic turn banners or other elements manually
+            document.getElementById('lang-label').innerText = currentLang === 'en' ? 'MYANMAR' : 'ENGLISH';
+            updateTurnBannerText();
+        }
+
+        // Board Constants
+        const BOARD_SIZE = 8;
+        const PLAYER_WHITE = 1; // Gold
+        const PLAYER_RED = 2;   // Red
+
+        // Piece objects: { id, row, col, player, isKing }
+        let gameState = {
+            board: [], // 8x8 representation: null or piece objects
+            activePlayer: PLAYER_WHITE,
+            selectedPiece: null,
+            availableMoves: [], // list of moves for the selected piece
+            allValidMoves: [], // Precalculated list of valid moves for current player
+            gameMode: 'vs-ai', // 'vs-ai' or 'local'
+            aiLevel: 2, // 1: Easy, 2: Medium, 3: Hard
+            ruleMustCapture: true, // If true, player is forced to capture, and must choose the maximum capture
+            moveHistory: [], // For undo functionality
+            chronicleLogs: [],
+            isAITurn: false,
+            winner: null
+        };
+
+        const BoardThemes = {
+            teak: {
+                dark: 'bg-amber-950',
+                light: 'bg-amber-200/80',
+                grid: 'border-amber-900',
+                pieceGoldBorder: 'border-yellow-400',
+                pieceRedBorder: 'border-amber-500'
+            },
+            lacquer: {
+                dark: 'bg-stone-900',
+                light: 'bg-amber-100',
+                grid: 'border-stone-800',
+                pieceGoldBorder: 'border-amber-400',
+                pieceRedBorder: 'border-red-600'
+            },
+            emerald: {
+                dark: 'bg-emerald-950',
+                light: 'bg-emerald-100/90',
+                grid: 'border-emerald-900',
+                pieceGoldBorder: 'border-yellow-300',
+                pieceRedBorder: 'border-red-400'
+            },
+            modern: {
+                dark: 'bg-zinc-850',
+                light: 'bg-stone-200',
+                grid: 'border-stone-400',
+                pieceGoldBorder: 'border-yellow-400',
+                pieceRedBorder: 'border-amber-900'
+            }
+        };
+
+        let currentTheme = 'teak';
+
+        function initNewMatch() {
+            gameState.board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+            gameState.activePlayer = PLAYER_WHITE;
+            gameState.selectedPiece = null;
+            gameState.availableMoves = [];
+            gameState.chronicleLogs = [];
+            gameState.moveHistory = [];
+            gameState.winner = null;
+            gameState.isAITurn = false;
+
+            let pieceId = 0;
+            // Set up Red pieces (top 3 ranks)
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if ((r + c) % 2 === 1) {
+                        gameState.board[r][c] = {
+                            id: 'red-' + (pieceId++),
+                            row: r,
+                            col: c,
+                            player: PLAYER_RED,
+                            isKing: false
+                        };
+                    }
+                }
+            }
+
+            // Set up Gold pieces (bottom 3 ranks)
+            pieceId = 0;
+            for (let r = 5; r < 8; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if ((r + c) % 2 === 1) {
+                        gameState.board[r][c] = {
+                            id: 'gold-' + (pieceId++),
+                            row: r,
+                            col: c,
+                            player: PLAYER_WHITE,
+                            isKing: false
+                        };
+                    }
+                }
+            }
+
+            precalculateMoves();
+            renderBoard();
+            updateScores();
+            updateTurnBannerText();
+            document.getElementById('chronicle-log').innerHTML = `<div class="text-center italic text-amber-200/40 my-auto py-4" id="log-empty-msg" data-translate="noMovesYet">${Translations[currentLang].noMovesYet}</div>`;
+            document.getElementById('chronicle-turns').innerText = "0 Moves";
+        }
+
+        // Generates valid moves with compliance of "Maximum Capture Precedence" (အများစားစနစ်)
+        function precalculateMoves() {
+            const player = gameState.activePlayer;
+            const captureMoves = [];
+            const normalMoves = [];
+
+            // 1. Gather all captures and normal moves for all pieces belonging to current player
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const piece = gameState.board[r][c];
+                    if (piece && piece.player === player) {
+                        const pieceCaptures = findCapturesForPiece(piece, gameState.board);
+                        if (pieceCaptures.length > 0) {
+                            captureMoves.push(...pieceCaptures);
+                        } else {
+                            const pieceNormals = findNormalsForPiece(piece, gameState.board);
+                            normalMoves.push(...pieceNormals);
+                        }
+                    }
+                }
+            }
+
+            // 2. Burmese Rules Filter
+            if (captureMoves.length > 0) {
+                if (gameState.ruleMustCapture) {
+                    // Maximum Capture Path selection (အများဆုံးစားနည်းလမ်း)
+                    // Determine the maximum depth (length) of capture sequence achievable
+                    let maxCaptures = 0;
+                    captureMoves.forEach(m => {
+                        if (m.capturedCount > maxCaptures) {
+                            maxCaptures = m.capturedCount;
+                        }
+                    });
+
+                    // Only keep moves that yield this maximum capture length
+                    gameState.allValidMoves = captureMoves.filter(m => m.capturedCount === maxCaptures);
+                } else {
+                    // If free capture is enabled, player can still choose either normal moves OR capture moves!
+                    gameState.allValidMoves = [...captureMoves, ...normalMoves];
+                }
+            } else {
+                gameState.allValidMoves = normalMoves;
+            }
+        }
+
+        // Returns simple list of normal (non-capture) diagonal moves
+        function findNormalsForPiece(piece, board) {
+            const moves = [];
+            const dirs = piece.isKing 
+                ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] 
+                : (piece.player === PLAYER_WHITE ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+
+            dirs.forEach(([dr, dc]) => {
+                if (piece.isKing) {
+                    // Flying King sliding diagonal movement
+                    let r = piece.row + dr;
+                    let c = piece.col + dc;
+                    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        if (board[r][c] === null) {
+                            moves.push({
+                                from: { r: piece.row, c: piece.col },
+                                to: { r, c },
+                                path: [{ r, c }],
+                                capturedPieces: [],
+                                capturedCount: 0,
+                                isCapture: false
+                            });
+                        } else {
+                            break; // Blocked by piece
+                        }
+                        r += dr;
+                        c += dc;
+                    }
+                } else {
+                    // Standard single diagonal step
+                    const nr = piece.row + dr;
+                    const nc = piece.col + dc;
+                    if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                        if (board[nr][nc] === null) {
+                            moves.push({
+                                from: { r: piece.row, c: piece.col },
+                                to: { r: nr, c: nc },
+                                path: [{ r: nr, c: nc }],
+                                capturedPieces: [],
+                                capturedCount: 0,
+                                isCapture: false
+                            });
+                        }
+                    }
+                }
+            });
+            return moves;
+        }
+
+        // Recursively traces all paths to identify complete capture sequences
+        function findCapturesForPiece(piece, board, visitedCaptures = []) {
+            let moves = [];
+            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]]; // All pieces can jump in any direction? 
+            // In traditional Burmese/Spanish Checkers, standard pieces jump in all 4 directions! 
+            // Let's ensure standard piece captures in all 4 directions, but moves only forward.
+
+            dirs.forEach(([dr, dc]) => {
+                if (piece.isKing) {
+                    // Flying King capture sliding: can slide over empty cells, jump 1 enemy, land on any cell behind
+                    let r = piece.row + dr;
+                    let c = piece.col + dc;
+                    let enemyPiece = null;
+                    let slideBeforeCapture = [];
+
+                    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        const currentPiece = board[r][c];
+                        if (currentPiece === null) {
+                            if (!enemyPiece) {
+                                slideBeforeCapture.push({ r, c });
+                            } else {
+                                // Cell behind captured enemy is empty
+                                if (!visitedCaptures.some(vc => vc.id === enemyPiece.id)) {
+                                    // Found a valid landing spot
+                                    const landingPos = { r, c };
+                                    
+                                    // Deep clone the board to simulate continuation
+                                    const nextBoard = cloneBoard(board);
+                                    nextBoard[piece.row][piece.col] = null;
+                                    nextBoard[enemyPiece.row][enemyPiece.col] = null;
+                                    
+                                    const nextKing = { ...piece, row: landingPos.r, col: landingPos.c };
+                                    nextBoard[landingPos.r][landingPos.c] = nextKing;
+
+                                    const nextVisited = [...visitedCaptures, enemyPiece];
+                                    const consecutive = findCapturesForPiece(nextKing, nextBoard, nextVisited);
+
+                                    if (consecutive.length > 0) {
+                                        consecutive.forEach(subMove => {
+                                            moves.push({
+                                                from: { r: piece.row, c: piece.col },
+                                                to: subMove.to,
+                                                path: [landingPos, ...subMove.path],
+                                                capturedPieces: [enemyPiece, ...subMove.capturedPieces],
+                                                capturedCount: 1 + subMove.capturedCount,
+                                                isCapture: true
+                                            });
+                                        });
+                                    } else {
+                                        moves.push({
+                                            from: { r: piece.row, c: piece.col },
+                                            to: landingPos,
+                                            path: [landingPos],
+                                            capturedPieces: [enemyPiece],
+                                            capturedCount: 1,
+                                            isCapture: true
+                                        });
+                                    }
+                                }
+                            }
+                        } else if (currentPiece.player !== piece.player) {
+                            if (!enemyPiece) {
+                                enemyPiece = currentPiece; // Target to jump
+                            } else {
+                                break; // Cannot jump over multiple pieces in a row
+                            }
+                        } else {
+                            break; // Friendly piece blocks slide
+                        }
+                        r += dr;
+                        c += dc;
+                    }
+                } else {
+                    // Standard piece jumping: 1 step diagonal jump
+                    const enemyRow = piece.row + dr;
+                    const enemyCol = piece.col + dc;
+                    const landingRow = piece.row + (dr * 2);
+                    const landingCol = piece.col + (dc * 2);
+
+                    if (landingRow >= 0 && landingRow < BOARD_SIZE && landingCol >= 0 && landingCol < BOARD_SIZE) {
+                        const enemy = board[enemyRow][enemyCol];
+                        const landingSquare = board[landingRow][landingCol];
+
+                        if (enemy && enemy.player !== piece.player && landingSquare === null) {
+                            if (!visitedCaptures.some(vc => vc.id === enemy.id)) {
+                                const landingPos = { r: landingRow, c: landingCol };
+                                
+                                const nextBoard = cloneBoard(board);
+                                nextBoard[piece.row][piece.col] = null;
+                                nextBoard[enemy.row][enemy.col] = null;
+                                
+                                const nextPiece = { ...piece, row: landingRow, col: landingCol };
+                                nextBoard[landingRow][landingCol] = nextPiece;
+
+                                const nextVisited = [...visitedCaptures, enemy];
+                                const consecutive = findCapturesForPiece(nextPiece, nextBoard, nextVisited);
+
+                                if (consecutive.length > 0) {
+                                    consecutive.forEach(subMove => {
+                                        moves.push({
+                                            from: { r: piece.row, c: piece.col },
+                                            to: subMove.to,
+                                            path: [landingPos, ...subMove.path],
+                                            capturedPieces: [enemy, ...subMove.capturedPieces],
+                                            capturedCount: 1 + subMove.capturedCount,
+                                            isCapture: true
+                                        });
+                                    });
+                                } else {
+                                    moves.push({
+                                        from: { r: piece.row, c: piece.col },
+                                        to: landingPos,
+                                        path: [landingPos],
+                                        capturedPieces: [enemy],
+                                        capturedCount: 1,
+                                        isCapture: true
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            return moves;
+        }
+
+        function cloneBoard(src) {
+            return src.map(row => row.map(cell => cell ? { ...cell } : null));
+        }
+
+        // Runs the AI movement cycle based on difficulty level
+        function playAITurn() {
+            if (gameState.winner || !gameState.isAITurn) return;
+
+            // Highlight AI Thinking...
+            document.getElementById('turn-banner-text').innerText = Translations[currentLang].playerTurnAI;
+
+            setTimeout(() => {
+                const moves = gameState.allValidMoves;
+                if (moves.length === 0) {
+                    declareWinner(PLAYER_WHITE);
+                    return;
+                }
+
+                let selectedMove = null;
+
+                if (gameState.aiLevel === 1) {
+                    // Easy: Randomly pick a move from valid pool
+                    selectedMove = moves[Math.floor(Math.random() * moves.length)];
+                } else {
+                    // Medium & Hard: Minimax depth 3-4 with position-material evaluation
+                    const depth = gameState.aiLevel === 2 ? 3 : 5;
+                    const result = minimax(gameState.board, depth, -Infinity, Infinity, false);
+                    selectedMove = result.move || moves[Math.floor(Math.random() * moves.length)];
+                }
+
+                if (selectedMove) {
+                    executeMove(selectedMove);
+                }
+            }, 750); // Fluid thinking delay
+        }
+
+        // Minimax evaluation with alpha-beta pruning
+        function minimax(boardState, depth, alpha, beta, isMaximizing) {
+            // Check terminal state
+            const currentWinner = checkWinnerOnBoard(boardState);
+            if (currentWinner === PLAYER_WHITE) return { score: 10000 + depth };
+            if (currentWinner === PLAYER_RED) return { score: -10000 - depth };
+            if (depth === 0) return { score: evaluateBoard(boardState) };
+
+            const player = isMaximizing ? PLAYER_WHITE : PLAYER_RED;
+            const possibleMoves = getValidMovesForPlayerOnBoard(boardState, player, gameState.ruleMustCapture);
+
+            if (possibleMoves.length === 0) {
+                return { score: isMaximizing ? -10000 : 10000 };
+            }
+
+            let bestMove = null;
+
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (let move of possibleMoves) {
+                    const tempBoard = simulateMoveOnBoard(boardState, move);
+                    const evaluation = minimax(tempBoard, depth - 1, alpha, beta, false).score;
+                    if (evaluation > maxEval) {
+                        maxEval = evaluation;
+                        bestMove = move;
+                    }
+                    alpha = Math.max(alpha, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return { score: maxEval, move: bestMove };
+            } else {
+                let minEval = Infinity;
+                for (let move of possibleMoves) {
+                    const tempBoard = simulateMoveOnBoard(boardState, move);
+                    const evaluation = minimax(tempBoard, depth - 1, alpha, beta, true).score;
+                    if (evaluation < minEval) {
+                        minEval = evaluation;
+                        bestMove = move;
+                    }
+                    beta = Math.min(beta, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return { score: minEval, move: bestMove };
+            }
+        }
+
+        // Lightweight board state simulation
+        function simulateMoveOnBoard(board, move) {
+            const next = cloneBoard(board);
+            const piece = { ...next[move.from.r][move.from.c] };
+            
+            // Handle source
+            next[move.from.r][move.from.c] = null;
+            
+            // Clear captures
+            move.capturedPieces.forEach(p => {
+                next[p.row][p.col] = null;
+            });
+
+            // Promotion check
+            let isPromoted = piece.isKing;
+            if (!isPromoted) {
+                if (piece.player === PLAYER_WHITE && move.to.r === 0) isPromoted = true;
+                if (piece.player === PLAYER_RED && move.to.r === BOARD_SIZE - 1) isPromoted = true;
+            }
+
+            piece.row = move.to.r;
+            piece.col = move.to.c;
+            piece.isKing = isPromoted;
+            next[move.to.r][move.to.c] = piece;
+
+            return next;
+        }
+
+        function getValidMovesForPlayerOnBoard(board, player, enforceCaptures) {
+            const captureMoves = [];
+            const normalMoves = [];
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const piece = board[r][c];
+                    if (piece && piece.player === player) {
+                        const pieceCaptures = findCapturesForPiece(piece, board);
+                        if (pieceCaptures.length > 0) {
+                            captureMoves.push(...pieceCaptures);
+                        } else {
+                            const pieceNormals = findNormalsForPiece(piece, board);
+                            normalMoves.push(...pieceNormals);
+                        }
+                    }
+                }
+            }
+
+            if (captureMoves.length > 0) {
+                if (enforceCaptures) {
+                    let maxCaptures = 0;
+                    captureMoves.forEach(m => {
+                        if (m.capturedCount > maxCaptures) maxCaptures = m.capturedCount;
+                    });
+                    return captureMoves.filter(m => m.capturedCount === maxCaptures);
+                } else {
+                    return [...captureMoves, ...normalMoves];
+                }
+            }
+            return normalMoves;
+        }
+
+        // Heuristic function: White wants high score, Red wants low score
+        function evaluateBoard(board) {
+            let score = 0;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const piece = board[r][c];
+                    if (piece) {
+                        const baseVal = piece.isKing ? 350 : 100;
+                        const positionBonus = piece.player === PLAYER_WHITE 
+                            ? (7 - piece.row) * 10 // White likes climbing up
+                            : piece.row * 10;      // Red likes climbing down
+
+                        const sign = piece.player === PLAYER_WHITE ? 1 : -1;
+                        score += sign * (baseVal + positionBonus);
+                    }
+                }
+            }
+            return score;
+        }
+
+        function checkWinnerOnBoard(board) {
+            let whiteCount = 0;
+            let redCount = 0;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const piece = board[r][c];
+                    if (piece) {
+                        if (piece.player === PLAYER_WHITE) whiteCount++;
+                        else redCount++;
+                    }
+                }
+            }
+            if (whiteCount === 0) return PLAYER_RED;
+            if (redCount === 0) return PLAYER_WHITE;
+            return null;
+        }
+
+        function executeMove(move) {
+            // Backup for Undo
+            gameState.moveHistory.push({
+                board: cloneBoard(gameState.board),
+                activePlayer: gameState.activePlayer,
+                chronicleLogs: [...gameState.chronicleLogs]
+            });
+
+            const piece = gameState.board[move.from.r][move.from.c];
+            gameState.board[move.from.r][move.from.c] = null;
+
+            // Handle captures
+            const capturedCount = move.capturedPieces.length;
+            move.capturedPieces.forEach(p => {
+                createCaptureParticles(p.row, p.col, p.player);
+                gameState.board[p.row][p.col] = null;
+            });
+
+            // Determine promotion
+            let newlyPromoted = false;
+            let finalKing = piece.isKing;
+            if (!piece.isKing) {
+                if (piece.player === PLAYER_WHITE && move.to.r === 0) {
+                    finalKing = true;
+                    newlyPromoted = true;
+                }
+                if (piece.player === PLAYER_RED && move.to.r === BOARD_SIZE - 1) {
+                    finalKing = true;
+                    newlyPromoted = true;
+                }
+            }
+
+            piece.row = move.to.r;
+            piece.col = move.to.c;
+            piece.isKing = finalKing;
+            gameState.board[move.to.r][move.to.c] = piece;
+
+            // Sound Effects Triggering
+            if (newlyPromoted) {
+                AudioEngine.playKing();
+            } else if (capturedCount > 0) {
+                AudioEngine.playCapture();
+            } else {
+                AudioEngine.playMove();
+            }
+
+            // Record Log Entry
+            recordMoveToChronicle(piece, move, newlyPromoted);
+
+            // Clean select state
+            gameState.selectedPiece = null;
+            gameState.availableMoves = [];
+
+            // Switch Turns
+            gameState.activePlayer = gameState.activePlayer === PLAYER_WHITE ? PLAYER_RED : PLAYER_WHITE;
+            
+            // Check Win Condition
+            const realWinner = checkWinnerOnBoard(gameState.board);
+            if (realWinner) {
+                declareWinner(realWinner);
+                return;
+            }
+
+            // Precalc next player moves
+            precalculateMoves();
+
+            // Check draw or no legal moves
+            if (gameState.allValidMoves.length === 0) {
+                // If the active player has no moves, their opponent wins
+                const opponent = gameState.activePlayer === PLAYER_WHITE ? PLAYER_RED : PLAYER_WHITE;
+                declareWinner(opponent);
+                return;
+            }
+
+            // Set state for AI Turn
+            if (gameState.gameMode === 'vs-ai' && gameState.activePlayer === PLAYER_RED) {
+                gameState.isAITurn = true;
+                playAITurn();
+            } else {
+                gameState.isAITurn = false;
+            }
+
+            renderBoard();
+            updateScores();
+            updateTurnBannerText();
+        }
+
+        function recordMoveToChronicle(piece, move, newlyPromoted) {
+            const letterFrom = String.fromCharCode(65 + move.from.c);
+            const numFrom = 8 - move.from.r;
+            const letterTo = String.fromCharCode(65 + move.to.c);
+            const numTo = 8 - move.to.r;
+
+            const pieceName = piece.player === PLAYER_WHITE 
+                ? (currentLang === 'en' ? "Gold" : "ရွှေရောင်") 
+                : (currentLang === 'en' ? "Red" : "ကျားနီ");
+
+            const actionType = move.isCapture 
+                ? (currentLang === 'en' ? `captured ${move.capturedPieces.length} pieces` : `ပြိုင်ဘက်ကျား ${move.capturedPieces.length} ကောင် စားလိုက်သည်`)
+                : (currentLang === 'en' ? "moved" : "ရွှေ့လိုက်သည်");
+
+            const coordStr = `${letterFrom}${numFrom} → ${letterTo}${numTo}`;
+            
+            let logMsg = "";
+            if (currentLang === 'en') {
+                logMsg = `<span class="font-bold text-yellow-400">${pieceName}</span> ${actionType} (${coordStr})`;
+                if (newlyPromoted) {
+                    logMsg += ` <span class="text-xs text-yellow-300 font-bold">[Promoted to King!]</span>`;
+                }
+            } else {
+                logMsg = `<span class="font-bold text-yellow-400">${pieceName}</span> သည် ${coordStr} သို့ ${actionType}`;
+                if (newlyPromoted) {
+                    logMsg += ` <span class="text-xs text-yellow-300 font-bold">[ကင်းဖြစ်သွားသည်!]</span>`;
+                }
+            }
+
+            gameState.chronicleLogs.unshift(logMsg);
+
+            // Re-render Chronicle
+            const container = document.getElementById('chronicle-log');
+            container.innerHTML = "";
+            
+            gameState.chronicleLogs.forEach(log => {
+                const item = document.createElement('div');
+                item.className = "py-1 border-b border-yellow-600/10 last:border-0 flex items-center gap-2";
+                item.innerHTML = `<i class="fa-solid fa-square-caret-right text-yellow-500 text-[10px]"></i> <span>${log}</span>`;
+                container.appendChild(item);
+            });
+
+            document.getElementById('chronicle-turns').innerText = `${gameState.chronicleLogs.length} Moves`;
+        }
+
+        function updateTurnBannerText() {
+            const banner = document.getElementById('turn-banner');
+            const indicator = banner.querySelector('span:first-child');
+            const textSpan = document.getElementById('turn-banner-text');
+
+            if (gameState.isAITurn) {
+                textSpan.innerText = Translations[currentLang].playerTurnAI;
+                indicator.className = "w-3 h-3 rounded-full piece-red animate-ping";
+                return;
+            }
+
+            if (gameState.activePlayer === PLAYER_WHITE) {
+                textSpan.innerText = Translations[currentLang].turnWhite;
+                indicator.className = "w-3 h-3 rounded-full piece-gold animate-ping";
+            } else {
+                textSpan.innerText = Translations[currentLang].turnRed;
+                indicator.className = "w-3 h-3 rounded-full piece-red animate-ping";
+            }
+        }
+
+        function updateScores() {
+            let goldCount = 0;
+            let redCount = 0;
+            let goldKings = 0;
+            let redKings = 0;
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const piece = gameState.board[r][c];
+                    if (piece) {
+                        if (piece.player === PLAYER_WHITE) {
+                            goldCount++;
+                            if (piece.isKing) goldKings++;
+                        } else {
+                            redCount++;
+                            if (piece.isKing) redKings++;
+                        }
+                    }
+                }
+            }
+
+            document.getElementById('gold-pieces-count').innerText = goldCount;
+            document.getElementById('gold-kings-count').innerText = goldKings;
+            document.getElementById('red-pieces-count').innerText = redCount;
+            document.getElementById('red-kings-count').innerText = redKings;
+
+            // Highlight Active Turn Side
+            const whiteBox = document.getElementById('player-white-box');
+            const redBox = document.getElementById('player-red-box');
+
+            if (gameState.activePlayer === PLAYER_WHITE) {
+                whiteBox.className = "flex-1 p-3 rounded-lg bg-amber-950/50 border-2 border-yellow-500 flex flex-col items-center gap-1 relative overflow-hidden transition-all shadow-lg";
+                redBox.className = "flex-1 p-3 rounded-lg bg-amber-950/20 border border-yellow-600/10 flex flex-col items-center gap-1 relative overflow-hidden transition-all";
+            } else {
+                redBox.className = "flex-1 p-3 rounded-lg bg-amber-950/50 border-2 border-red-500 flex flex-col items-center gap-1 relative overflow-hidden transition-all shadow-lg";
+                whiteBox.className = "flex-1 p-3 rounded-lg bg-amber-950/20 border border-yellow-600/10 flex flex-col items-center gap-1 relative overflow-hidden transition-all";
+            }
+        }
+
+        function renderBoard() {
+            const grid = document.getElementById('board-grid');
+            grid.innerHTML = "";
+
+            const theme = BoardThemes[currentTheme];
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const isDark = (r + c) % 2 === 1;
+                    const square = document.createElement('div');
+                    square.className = `board-square aspect-square w-full h-full flex items-center justify-center relative ${isDark ? theme.dark : theme.light} ${theme.grid}`;
+                    square.dataset.row = r;
+                    square.dataset.col = c;
+
+                    // Fancy corner coordinate indicators for authentic board feel
+                    if (c === 0) {
+                        const rIndicator = document.createElement('div');
+                        rIndicator.className = `absolute left-0.5 top-0.5 text-[8px] font-bold select-none ${isDark ? 'text-amber-200/20' : 'text-amber-950/30'}`;
+                        rIndicator.innerText = 8 - r;
+                        square.appendChild(rIndicator);
+                    }
+                    if (r === 7) {
+                        const cIndicator = document.createElement('div');
+                        cIndicator.className = `absolute right-0.5 bottom-0.5 text-[8px] font-bold select-none ${isDark ? 'text-amber-200/20' : 'text-amber-950/30'}`;
+                        cIndicator.innerText = String.fromCharCode(65 + c);
+                        square.appendChild(cIndicator);
+                    }
+
+                    // Render Piece if any exists
+                    const pieceData = gameState.board[r][c];
+                    if (pieceData) {
+                        const pEl = document.createElement('div');
+                        const isGold = pieceData.player === PLAYER_WHITE;
+                        
+                        // Piece styling classes
+                        pEl.className = `piece w-[82%] h-[82%] rounded-full flex items-center justify-center relative z-20 cursor-pointer ${isGold ? 'piece-gold' : 'piece-red'} ${pieceData.isKing ? 'piece-king' : ''}`;
+                        pEl.dataset.id = pieceData.id;
+
+                        // Golden Chinthe or Peacock SVG inside piece for royal Myanmar feel
+                        if (pieceData.isKing) {
+                            pEl.innerHTML = `
+                                <div class="absolute inset-0 flex items-center justify-center animate-pulse">
+                                    <i class="fa-solid fa-crown ${isGold ? 'text-amber-950/80' : 'text-yellow-400'} text-lg drop-shadow-md"></i>
+                                </div>
+                            `;
+                        } else {
+                            pEl.innerHTML = `
+                                <div class="w-3/5 h-3/5 rounded-full border border-black/10 flex items-center justify-center">
+                                    <i class="fa-solid ${isGold ? 'fa-peacock text-amber-900/60' : 'fa-paw text-red-100/30'} text-xs"></i>
+                                </div>
+                            `;
+                        }
+
+                        // Piece Selection handling
+                        if (gameState.selectedPiece && gameState.selectedPiece.id === pieceData.id) {
+                            pEl.classList.add('highlight-selected');
+                        }
+
+                        pEl.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            if (gameState.isAITurn || gameState.winner) return;
+                            selectPiece(pieceData);
+                        });
+
+                        square.appendChild(pEl);
+                    }
+
+                    // Dynamic Move Highlight Overlay
+                    const moveForThisSquare = gameState.availableMoves.find(m => m.to.r === r && m.to.c === c);
+                    if (moveForThisSquare) {
+                        const marker = document.createElement('div');
+                        marker.className = `absolute z-10 w-full h-full ${moveForThisSquare.isCapture ? 'highlight-capture' : 'highlight-move'}`;
+                        
+                        marker.addEventListener('click', () => {
+                            executeMove(moveForThisSquare);
+                        });
+                        square.appendChild(marker);
+                    }
+
+                    grid.appendChild(square);
+                }
+            }
+        }
+
+        function selectPiece(piece) {
+            // Check player ownership
+            if (piece.player !== gameState.activePlayer) {
+                AudioEngine.playError();
+                return;
+            }
+
+            AudioEngine.playClick();
+
+            if (gameState.selectedPiece && gameState.selectedPiece.id === piece.id) {
+                gameState.selectedPiece = null;
+                gameState.availableMoves = [];
+            } else {
+                gameState.selectedPiece = piece;
+                // Filter all current player moves that start from this piece
+                gameState.availableMoves = gameState.allValidMoves.filter(m => m.from.r === piece.row && m.from.c === piece.col);
+            }
+            renderBoard();
+        }
+
+        let canvas = null;
+        let ctx = null;
+        let particles = [];
+
+        function initCanvas() {
+            canvas = document.getElementById('confetti');
+            if (canvas) {
+                ctx = canvas.getContext('2d');
+                resizeCanvas();
+            }
+        }
+
+        function resizeCanvas() {
+            if (canvas) {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function createCaptureParticles(row, col, player) {
+            if (!canvas || !ctx) return;
+            const boardRect = document.getElementById('board-grid').getBoundingClientRect();
+            const containerRect = canvas.getBoundingClientRect();
+
+            const sqWidth = boardRect.width / BOARD_SIZE;
+            const sqHeight = boardRect.height / BOARD_SIZE;
+
+            const x = (col * sqWidth) + (sqWidth / 2);
+            const y = (row * sqHeight) + (sqHeight / 2);
+
+            const color = player === PLAYER_WHITE ? '#d4af37' : '#ef4444';
+
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8 - 3,
+                    alpha: 1,
+                    size: Math.random() * 4 + 2,
+                    color
+                });
+            }
+        }
+
+        function updateParticles() {
+            if (!canvas || !ctx) {
+                requestAnimationFrame(updateParticles);
+                return;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.15; // gravity
+                p.alpha -= 0.02;
+                if (p.alpha <= 0) {
+                    particles.splice(index, 1);
+                } else {
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+            requestAnimationFrame(updateParticles);
+        }
+        requestAnimationFrame(updateParticles);
+
+        function declareWinner(player) {
+            gameState.winner = player;
+            AudioEngine.playWin();
+
+            const title = document.getElementById('game-over-title');
+            const desc = document.getElementById('game-over-desc');
+            const icon = document.getElementById('game-over-icon');
+
+            if (gameState.gameMode === 'vs-ai') {
+                if (player === PLAYER_WHITE) {
+                    title.innerText = Translations[currentLang].victoryTitle;
+                    desc.innerText = Translations[currentLang].victoryDesc;
+                    icon.className = "fa-solid fa-trophy text-2xl text-yellow-500 animate-bounce";
+                } else {
+                    title.innerText = Translations[currentLang].defeatTitle;
+                    desc.innerText = Translations[currentLang].defeatDesc;
+                    icon.className = "fa-solid fa-face-frown text-2xl text-red-500";
+                }
+            } else {
+                title.innerText = Translations[currentLang].victoryTitle;
+                desc.innerText = player === PLAYER_WHITE 
+                    ? Translations[currentLang].localWinGold 
+                    : Translations[currentLang].localWinRed;
+                icon.className = "fa-solid fa-trophy text-2xl text-yellow-500 animate-bounce";
+            }
+
+            document.getElementById('game-over-modal').classList.remove('hidden');
+
+            // Trigger visual confetti storm
+            for (let i = 0; i < 150; i++) {
+                setTimeout(() => {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: 0,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: Math.random() * 4 + 2,
+                        alpha: 1,
+                        size: Math.random() * 5 + 3,
+                        color: ['#d4af37', '#b80d0d', '#ff5c5c', '#f5e6d3'][Math.floor(Math.random() * 4)]
+                    });
+                }, i * 20);
+            }
+        }
+
+        function closeGameOverModal() {
+            document.getElementById('game-over-modal').classList.add('hidden');
+        }
+
+        function toggleRulesModal() {
+            const m = document.getElementById('rules-modal');
+            m.classList.toggle('hidden');
+            AudioEngine.playClick();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            AudioEngine.init();
+            initCanvas();
+            initNewMatch();
+            updateUILanguage();
+
+            // Language Toggle click
+            document.getElementById('lang-btn').addEventListener('click', () => {
+                currentLang = currentLang === 'en' ? 'my' : 'en';
+                updateUILanguage();
+                AudioEngine.playClick();
+            });
+
+            // Volume Toggle
+            document.getElementById('audio-btn').addEventListener('click', () => {
+                const en = AudioEngine.toggle();
+                const icon = document.getElementById('audio-icon');
+                if (en) {
+                    icon.className = "fa-solid fa-volume-high";
+                    AudioEngine.playClick();
+                } else {
+                    icon.className = "fa-solid fa-volume-xmark";
+                }
+            });
+
+            // Rules Trigger
+            document.getElementById('rules-btn').addEventListener('click', toggleRulesModal);
+
+            // Game Mode handlers
+            document.getElementById('mode-vs-ai').addEventListener('click', (e) => {
+                gameState.gameMode = 'vs-ai';
+                document.getElementById('mode-vs-ai').className = "py-2 px-3 rounded text-xs font-bold border transition-all flex flex-col items-center justify-center gap-1 bg-yellow-600 text-amber-950 border-yellow-500";
+                document.getElementById('mode-local').className = "py-2 px-3 rounded text-xs font-bold border border-yellow-600/30 text-amber-100 bg-amber-950/40 hover:bg-amber-950/80 transition-all flex flex-col items-center justify-center gap-1";
+                document.getElementById('ai-difficulty-container').style.display = 'block';
+                AudioEngine.playClick();
+                initNewMatch();
+            });
+
+            document.getElementById('mode-local').addEventListener('click', (e) => {
+                gameState.gameMode = 'local';
+                document.getElementById('mode-local').className = "py-2 px-3 rounded text-xs font-bold border transition-all flex flex-col items-center justify-center gap-1 bg-yellow-600 text-amber-950 border-yellow-500";
+                document.getElementById('mode-vs-ai').className = "py-2 px-3 rounded text-xs font-bold border border-yellow-600/30 text-amber-100 bg-amber-950/40 hover:bg-amber-950/80 transition-all flex flex-col items-center justify-center gap-1";
+                document.getElementById('ai-difficulty-container').style.display = 'none';
+                AudioEngine.playClick();
+                initNewMatch();
+            });
+
+            // AI Difficulty click
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const level = parseInt(e.currentTarget.dataset.level);
+                    gameState.aiLevel = level;
+                    
+                    document.querySelectorAll('.difficulty-btn').forEach(b => {
+                        b.className = "difficulty-btn py-1 px-2 rounded text-[10px] font-bold transition-all text-center uppercase bg-amber-900/40 text-amber-300 hover:bg-amber-900/70";
+                    });
+
+                    e.currentTarget.className = "difficulty-btn py-1 px-2 rounded text-[10px] font-bold transition-all text-center uppercase bg-yellow-600 text-amber-950";
+                    AudioEngine.playClick();
+                });
+            });
+
+            // Rule style selectors
+            document.getElementById('rule-must-capture').addEventListener('click', () => {
+                gameState.ruleMustCapture = true;
+                document.getElementById('rule-must-capture').className = "py-1.5 px-2 rounded text-[10px] font-bold border transition-all bg-yellow-600 text-amber-950 border-yellow-500 uppercase flex items-center justify-center gap-1";
+                document.getElementById('rule-free-capture').className = "py-1.5 px-2 rounded text-[10px] font-bold border border-yellow-600/30 text-amber-100 bg-amber-950/40 hover:bg-amber-950/80 transition-all uppercase flex items-center justify-center gap-1";
+                AudioEngine.playClick();
+                precalculateMoves();
+                renderBoard();
+            });
+
+            document.getElementById('rule-free-capture').addEventListener('click', () => {
+                gameState.ruleMustCapture = false;
+                document.getElementById('rule-free-capture').className = "py-1.5 px-2 rounded text-[10px] font-bold border transition-all bg-yellow-600 text-amber-950 border-yellow-500 uppercase flex items-center justify-center gap-1";
+                document.getElementById('rule-must-capture').className = "py-1.5 px-2 rounded text-[10px] font-bold border border-yellow-600/30 text-amber-100 bg-amber-950/40 hover:bg-amber-950/80 transition-all uppercase flex items-center justify-center gap-1";
+                AudioEngine.playClick();
+                precalculateMoves();
+                renderBoard();
+            });
+
+            // Board theme selector triggers
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    currentTheme = e.currentTarget.dataset.theme;
+                    
+                    document.querySelectorAll('.theme-btn').forEach(b => {
+                        b.className = "theme-btn py-1.5 px-2 rounded text-xs border border-yellow-600/20 text-amber-100 hover:bg-amber-900/30 transition-all font-semibold";
+                    });
+
+                    e.currentTarget.className = "theme-btn py-1.5 px-2 rounded text-xs border text-center transition-all bg-yellow-600 text-amber-950 border-yellow-500 font-semibold";
+                    AudioEngine.playClick();
+                    renderBoard();
+                });
+            });
+
+            // Reset and Undo buttons
+            document.getElementById('reset-btn').addEventListener('click', () => {
+                AudioEngine.playClick();
+                initNewMatch();
+            });
+
+            document.getElementById('modal-restart-btn').addEventListener('click', () => {
+                closeGameOverModal();
+                initNewMatch();
+            });
+
+            document.getElementById('undo-btn').addEventListener('click', () => {
+                if (gameState.moveHistory.length === 0) {
+                    AudioEngine.playError();
+                    return;
+                }
+
+                AudioEngine.playClick();
+
+                // If playing vs AI, revert 2 moves back so player gets their turn back
+                if (gameState.gameMode === 'vs-ai' && gameState.moveHistory.length >= 2) {
+                    // Pop AI move
+                    gameState.moveHistory.pop();
+                    // Pop Player move and restore
+                    const previous = gameState.moveHistory.pop();
+                    gameState.board = previous.board;
+                    gameState.activePlayer = previous.activePlayer;
+                    gameState.chronicleLogs = previous.chronicleLogs;
+                } else {
+                    // Pop 1 move for local PVP
+                    const previous = gameState.moveHistory.pop();
+                    gameState.board = previous.board;
+                    gameState.activePlayer = previous.activePlayer;
+                    gameState.chronicleLogs = previous.chronicleLogs;
+                }
+
+                gameState.selectedPiece = null;
+                gameState.availableMoves = [];
+                gameState.winner = null;
+                gameState.isAITurn = false;
+
+                precalculateMoves();
+                renderBoard();
+                updateScores();
+                updateTurnBannerText();
+
+                // Update chronicle UI
+                const container = document.getElementById('chronicle-log');
+                container.innerHTML = "";
+                if (gameState.chronicleLogs.length === 0) {
+                    container.innerHTML = `<div class="text-center italic text-amber-200/40 my-auto py-4" id="log-empty-msg" data-translate="noMovesYet">${Translations[currentLang].noMovesYet}</div>`;
+                } else {
+                    gameState.chronicleLogs.forEach(log => {
+                        const item = document.createElement('div');
+                        item.className = "py-1 border-b border-yellow-600/10 last:border-0 flex items-center gap-2";
+                        item.innerHTML = `<i class="fa-solid fa-square-caret-right text-yellow-500 text-[10px]"></i> <span>${log}</span>`;
+                        container.appendChild(item);
+                    });
+                }
+                document.getElementById('chronicle-turns').innerText = `${gameState.chronicleLogs.length} Moves`;
+            });
+        });
+    </script>
+</body>
+</html>
